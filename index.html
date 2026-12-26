@@ -124,12 +124,19 @@ function setStatus(t){document.getElementById('adminStatus').textContent=t;}
 function dbReady(){return SUPABASE_PUBLISHABLE_KEY !== 'TEMPEL_PUBLISHABLE_KEY_DI_SINI';}
 function showAdmin(){document.getElementById('adminPanel').classList.add('show');document.getElementById('adminPanel').scrollIntoView({behavior:'smooth'});refreshAdminUI();}
 function refreshAdminUI(){const login=document.getElementById('adminLogin');const controls=[...document.querySelectorAll('#adminPanel .admin-head,#adminPanel #adminForm,#adminPanel #adminList,#adminPanel #coinForm,#adminPanel #coinAdminList')];login.style.display=adminUser?'none':'block';controls.forEach(x=>x.style.display=adminUser?'':'none');if(adminUser){renderAdmin();setStatus('Login sebagai '+adminUser.email+'. Perubahan disimpan ke Supabase.');}else setStatus('Login diperlukan untuk mengelola katalog.');}
+function uniqueCatalogRows(rows,keyFn){
+ const seen=new Set();
+ return rows.filter(item=>{const key=keyFn(item);if(seen.has(key))return false;seen.add(key);return true;});
+}
 async function loadCatalog(){
  if(!dbReady()){setStatus('Publishable Key belum dipasang. Katalog sementara memakai data bawaan.');render();return;}
  const {data,error}=await sb.from('ndoro_products').select('*').eq('is_available',true).order('id');
  if(error){setStatus('Gagal membaca database: '+error.message);render();return;}
- if(data && data.length){products=data.filter(r=>r.category!=='Coin').map(r=>({id:Number(r.id),name:r.name,category:r.category,pack:r.pack||'',price:Number(r.price||0),icon:r.icon||''}));coins=data.filter(r=>r.category==='Coin').map(r=>({id:Number(r.id),level:r.coin_level||'Coin',amount:r.coin_amount||r.pack||'',price:Number(r.price||0),fee:Number(r.coin_fee||0)}));}
- setStatus('Terhubung ke Supabase. Data katalog dimuat dari database.');render();
+ if(data && data.length){
+  products=uniqueCatalogRows(data.filter(r=>r.category!=='Coin').map(r=>({id:Number(r.id),name:r.name,category:r.category,pack:r.pack||'',price:Number(r.price||0),icon:r.icon||''})),p=>[p.category,p.name,p.pack,p.price,p.icon].join('|'));
+  coins=uniqueCatalogRows(data.filter(r=>r.category==='Coin').map(r=>({id:Number(r.id),level:r.coin_level||'Coin',amount:r.coin_amount||r.pack||'',price:Number(r.price||0),fee:Number(r.coin_fee||0)})),c=>[c.level,c.amount,c.price,c.fee].join('|'));
+ }
+ setStatus('Terhubung ke Supabase. Baris katalog identik ditampilkan satu kali; data database tidak dihapus.');render();
 }
 async function loginAdmin(){
  if(!dbReady()){document.getElementById('loginMessage').textContent='Publishable Key belum dipasang pada file website.';return;}
