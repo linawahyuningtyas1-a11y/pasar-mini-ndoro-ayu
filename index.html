@@ -25,7 +25,7 @@ header{padding:25px 16px 18px;text-align:center;background:radial-gradient(ellip
 @media(min-width:800px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:560px){.wrap{padding:0 11px 205px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.coinlevels{grid-template-columns:1fr}.card{padding:11px 8px}.brand{padding:15px 8px}.actions button{font-size:12px}.summary strong{font-size:20px}.perks{grid-template-columns:1fr 1fr}}
 
-.admin-toggle{position:absolute;right:18px;top:18px;border:0;border-radius:18px;background:#667b57;color:#fff;padding:10px 14px;font-weight:900}
+.admin-toggle{display:none!important}
 .brand{position:relative}
 .admin-panel{display:none;background:#fffaf1;border:2px solid #d9dec9;border-radius:22px;padding:16px;margin:18px 0;box-shadow:0 5px 0 #e8dfce}
 .admin-panel.show{display:block}
@@ -169,6 +169,8 @@ document.getElementById('addCoin').onclick=()=>openCoinForm();
 document.getElementById('cancelCoin').onclick=()=>document.getElementById('coinForm').classList.remove('show');
 document.getElementById('saveCoin').onclick=async()=>{if(!adminUser){alert('Silakan login Admin.');return;}const level=document.getElementById('cLevel').value,amount=document.getElementById('cAmount').value.trim(),price=Number(document.getElementById('cPrice').value),fee=Number(document.getElementById('cFee').value);if(!amount||!Number.isFinite(price)||price<0||!Number.isFinite(fee)||fee<0){alert('Lengkapi jumlah Coin, harga, dan fee dengan benar.');return;}const row={name:'Paket Coin',category:'Coin',pack:amount,price,icon:'🪙',coin_level:level,coin_amount:amount,coin_fee:fee,is_available:true};let result;if(editingCoinId!==null)result=await sb.from('ndoro_products').update(row).eq('id',editingCoinId).select().single();else result=await sb.from('ndoro_products').insert(row).select().single();if(result.error){alert('Gagal menyimpan paket Coin: '+result.error.message);return;}const r=result.data,c={id:Number(r.id),level:r.coin_level,amount:r.coin_amount||r.pack,price:Number(r.price),fee:Number(r.coin_fee||0)};if(editingCoinId!==null)coins=coins.map(x=>x.id===editingCoinId?c:x);else coins.push(c);editingCoinId=null;document.getElementById('coinForm').classList.remove('show');renderAdmin();render();alert('Paket Coin berhasil disimpan ke Supabase.');};
 document.getElementById('adminToggle').onclick=showAdmin;
+// Akses panel Admin hanya melalui URL khusus, tombol tidak ditampilkan ke pelanggan.
+if(new URLSearchParams(window.location.search).get('admin')==='1'){showAdmin();}
 document.getElementById('closeAdmin').onclick=async()=>{if(adminUser){await sb.auth.signOut();adminUser=null;}document.getElementById('adminPanel').classList.remove('show');refreshAdminUI();};
 document.getElementById('loginButton').onclick=loginAdmin;
 document.getElementById('addProduct').onclick=()=>openForm();
