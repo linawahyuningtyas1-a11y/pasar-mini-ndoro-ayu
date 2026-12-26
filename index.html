@@ -49,8 +49,14 @@ header{padding:25px 16px 18px;text-align:center;background:radial-gradient(ellip
 <header><div class="brand"><div class="farm">🌸 🐔 🐮 🌾</div><h1>Pasar Mini Ndoro Ayu</h1><p>Hay Day Item Shop • Produksi Sendiri</p><button class="admin-toggle" id="adminToggle">⚙ Admin</button></div></header>
 
 <section class="admin-panel" id="adminPanel">
+ <div id="adminLogin" style="display:none;background:#f7f1e6;padding:14px;border-radius:14px;margin-bottom:12px">
+  <b>Login Admin</b><p style="margin:6px 0 10px">Masuk dengan akun Supabase yang terdaftar.</p>
+  <label style="display:grid;gap:5px;margin-bottom:8px">Email<input id="loginEmail" type="email" autocomplete="username" value="haydayy809@gmail.com" style="padding:10px;border:1px solid #d8c8b8;border-radius:10px"></label>
+  <label style="display:grid;gap:5px;margin-bottom:10px">Password<input id="loginPassword" type="password" autocomplete="current-password" style="padding:10px;border:1px solid #d8c8b8;border-radius:10px"></label>
+  <button id="loginButton" class="save-btn">Masuk</button><p id="loginMessage" style="font-size:12px"></p>
+ </div>
  <div class="admin-head"><h2>⚙ Kelola Katalog</h2><div class="admin-actions">
-  <button id="addProduct">＋ Tambah Produk</button><button class="secondary" id="closeAdmin">Tutup Admin</button>
+  <button id="addProduct">＋ Tambah Produk</button><button class="secondary" id="closeAdmin">Keluar Admin</button>
  </div></div>
  <div class="admin-form" id="adminForm">
   <label>Nama produk<input id="fName" placeholder="Contoh: Gula Gulcok"></label>
@@ -60,8 +66,17 @@ header{padding:25px 16px 18px;text-align:center;background:radial-gradient(ellip
   <label>Ikon produk (emoji)<input id="fIcon" placeholder="🍯"></label>
   <div class="wide admin-actions"><button id="saveProduct" class="save-btn">Simpan Produk</button><button id="cancelForm" class="secondary">Batal</button></div>
  </div>
+ <div class="admin-head" style="margin-top:18px"><h3>🪙 Kelola Paket Coin</h3><div class="admin-actions"><button id="addCoin">＋ Tambah Paket Coin</button></div></div>
+ <div class="admin-form" id="coinForm">
+  <label>Level<select id="cLevel"><option>Lv 11–20</option><option>Lv 21–39</option><option>Lv 40–58</option><option>Lv 59++</option></select></label>
+  <label>Jumlah Coin<input id="cAmount" placeholder="Contoh: 100.000"></label>
+  <label>Harga Coin (angka saja)<input id="cPrice" type="number" min="0" placeholder="2300"></label>
+  <label>Fee pengisian (angka saja)<input id="cFee" type="number" min="0" placeholder="2000"></label>
+  <div class="wide admin-actions"><button id="saveCoin" class="save-btn">Simpan Paket Coin</button><button id="cancelCoin" class="secondary">Batal</button></div>
+ </div>
+ <div class="admin-list" id="coinAdminList"></div>
  <div class="admin-list" id="adminList"></div>
- <div class="admin-warning">Catatan: perubahan saat ini tersimpan di browser/perangkat ini saja (local storage). Agar perubahan admin langsung terlihat oleh semua pelanggan setelah website dipublikasikan, perlu dihubungkan ke database dan login admin yang aman.</div>
+ <div class="admin-warning" id="adminStatus">Memuat status database…</div>
 </section>
 <main class="wrap">
 <div class="perks"><div class="perk">⚡ Proses Cepat</div><div class="perk">♡ Harga Bersahabat</div><div class="perk">🌿 Aman & Terpercaya</div></div>
@@ -74,13 +89,16 @@ header{padding:25px 16px 18px;text-align:center;background:radial-gradient(ellip
 <div class="rules"><h3>📌 Ketentuan Pesanan</h3><div>• Lumbung wajib kosong 100–200.</div><div>• Tidak boleh memakai iklan. Jika tidak sengaja memasang iklan dan barang dibeli orang lain, denda Rp3.000.</div><div>• Badas Extra tersedia juga dalam ukuran 50 pcs; harga 50 pcs belum tercantum di katalog, silakan tanyakan admin.</div></div>
 </main>
 <footer class="bottom"><div class="bottominner"><div class="summary"><span id="count">0 paket dipilih</span><strong id="total">Rp0</strong></div><div class="actions"><button class="copy" id="copy">▣ Salin Pesanan</button><button class="reset" id="reset">↻ Reset</button><button class="wa" id="wa">☏ Pesan via WhatsApp</button></div></div></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+// Isi dengan Project URL dan Publishable Key dari Supabase (jangan gunakan Secret/service_role).
+const SUPABASE_URL = "https://nnawbrrrfzlttnqkjtmp.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_A95BpSNGBldibLLkVArviA_-cQP08WY";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const WA="6285755350230";
-const products=[{"id": 1, "category": "Gula", "name": "Gulcok", "pack": "50 pcs", "price": 500}, {"id": 2, "category": "Gula", "name": "Gulcok", "pack": "100 pcs", "price": 900}, {"id": 3, "category": "Gula", "name": "Gulput", "pack": "50 pcs", "price": 600}, {"id": 4, "category": "Gula", "name": "Gulput", "pack": "100 pcs", "price": 1000}, {"id": 5, "category": "Gula", "name": "Sirup", "pack": "50 pcs", "price": 800}, {"id": 6, "category": "Gula", "name": "Sirup", "pack": "100 pcs", "price": 1300}, {"id": 7, "category": "Badas Susu", "name": "Krim & Mentega", "pack": "100 pcs", "price": 1000}, {"id": 8, "category": "Badas Susu", "name": "Keju Sapi", "pack": "100 pcs", "price": 1500}, {"id": 9, "category": "Badas Susu", "name": "Mix", "pack": "100 pcs", "price": 1500}, {"id": 10, "category": "Badas Susu", "name": "Keju Kambing", "pack": "100 pcs", "price": 2000}, {"id": 11, "category": "Badas Kolam", "name": "Ikan", "pack": "100 pcs", "price": 1000}, {"id": 12, "category": "Badas Kolam", "name": "Kerang", "pack": "100 pcs", "price": 1500}, {"id": 13, "category": "Badas Kolam", "name": "Bulbek/Lobster", "pack": "100 pcs", "price": 2100}, {"id": 14, "category": "Badas Madu", "name": "Madu", "pack": "50 pcs", "price": 1100}, {"id": 15, "category": "Badas Madu", "name": "Madu", "pack": "100 pcs", "price": 2000}, {"id": 16, "category": "Badas Madu", "name": "Lilin Lebah", "pack": "50 pcs", "price": 1800}, {"id": 17, "category": "Badas Madu", "name": "Lilin Lebah", "pack": "100 pcs", "price": 2500}, {"id": 18, "category": "Badas Saus", "name": "Saus Kacang", "pack": "Harga katalog", "price": 2500}, {"id": 19, "category": "Badas Saus", "name": "Minyak Zaitun", "pack": "Harga katalog", "price": 2500}, {"id": 20, "category": "Badas Saus", "name": "Humus", "pack": "Harga katalog", "price": 3000}, {"id": 21, "category": "Badas Saus", "name": "Mayo", "pack": "Harga katalog", "price": 3000}, {"id": 22, "category": "Badas Saus", "name": "Saus Tomat", "pack": "Harga katalog", "price": 3000}, {"id": 23, "category": "Badas Saus", "name": "Saus Markisa", "pack": "Harga katalog", "price": 3000}, {"id": 24, "category": "Badas Saus", "name": "Kecap Asin", "pack": "Harga katalog", "price": 3000}, {"id": 25, "category": "Badas Saus", "name": "Sadih", "pack": "Harga katalog", "price": 3500}, {"id": 26, "category": "Badas Saus", "name": "Dadih", "pack": "Harga katalog", "price": 3000}, {"id": 27, "category": "Altam & Albeg", "name": "Kapak / Gergaji / TNT / Dinamit", "pack": "50 pcs", "price": 600}, {"id": 28, "category": "Altam & Albeg", "name": "Kapak / Gergaji / TNT / Dinamit", "pack": "100 pcs", "price": 1000}, {"id": 29, "category": "Altam & Albeg", "name": "Beliung", "pack": "50 pcs", "price": 800}, {"id": 30, "category": "Altam & Albeg", "name": "Beliung", "pack": "100 pcs", "price": 1500}, {"id": 31, "category": "Buah dan Sayur", "name": "Buah", "pack": "100 pcs", "price": 700}, {"id": 32, "category": "Buah dan Sayur", "name": "Buah", "pack": "500+50 pcs", "price": 3000}, {"id": 33, "category": "Buah dan Sayur", "name": "Sayur", "pack": "100 pcs", "price": 100}, {"id": 34, "category": "Buah dan Sayur", "name": "Sayur", "pack": "1000+100 pcs", "price": 1000}, {"id": 35, "category": "Badas Extra", "name": "Roti Gandum", "pack": "100 pcs", "price": 1000}, {"id": 36, "category": "Badas Extra", "name": "Kukis", "pack": "100 pcs", "price": 1500}, {"id": 37, "category": "Badas Extra", "name": "Pasta Segar", "pack": "100 pcs", "price": 1500}, {"id": 38, "category": "Badas Extra", "name": "Mie Beras", "pack": "100 pcs", "price": 1500}, {"id": 39, "category": "Badas Extra", "name": "Roti Jagung", "pack": "100 pcs", "price": 1500}, {"id": 40, "category": "Badas Extra", "name": "Kain Katun", "pack": "100 pcs", "price": 1500}, {"id": 41, "category": "Badas Extra", "name": "All Selai", "pack": "100 pcs", "price": 3000}, {"id": 42, "category": "Badas Extra", "name": "Yoghurt Plain", "pack": "100 pcs", "price": 3000}, {"id": 43, "category": "Badas Extra", "name": "Cupcake Polos", "pack": "100 pcs", "price": 3000}, {"id": 44, "category": "Badas Extra", "name": "Wafel Polos", "pack": "100 pcs", "price": 3000}, {"id": 45, "category": "Badas Extra", "name": "Donat Polos", "pack": "100 pcs", "price": 2000}, {"id": 46, "category": "Paket Material", "name": "BEM", "pack": "1 set (89 pcs)", "price": 1500}, {"id": 47, "category": "Paket Material", "name": "SEM", "pack": "1 set (89 pcs)", "price": 1200}, {"id": 48, "category": "Paket Material", "name": "LEM", "pack": "1 set (89 pcs)", "price": 2500}, {"id": 49, "category": "Paket Material", "name": "BEM / SEM / LEM", "pack": "1 pcs", "price": 50}];
-const coins=[{"id": 1, "level": "Lv 11–20", "amount": "100.000", "price": 2300, "fee": 2000}, {"id": 2, "level": "Lv 11–20", "amount": "200.000", "price": 4200, "fee": 2000}, {"id": 3, "level": "Lv 11–20", "amount": "500.000", "price": 10000, "fee": 2000}, {"id": 4, "level": "Lv 11–20", "amount": "1.000.000", "price": 19000, "fee": 2000}, {"id": 5, "level": "Lv 21–39", "amount": "100.000", "price": 1800, "fee": 1500}, {"id": 6, "level": "Lv 21–39", "amount": "200.000", "price": 3300, "fee": 1500}, {"id": 7, "level": "Lv 21–39", "amount": "500.000", "price": 7500, "fee": 1500}, {"id": 8, "level": "Lv 21–39", "amount": "1.000.000", "price": 14500, "fee": 1500}, {"id": 9, "level": "Lv 40–58", "amount": "200.000", "price": 2600, "fee": 1000}, {"id": 10, "level": "Lv 40–58", "amount": "500.000", "price": 6500, "fee": 1000}, {"id": 11, "level": "Lv 40–58", "amount": "1.000.000", "price": 12000, "fee": 1000}, {"id": 12, "level": "Lv 59++", "amount": "200.000", "price": 1800, "fee": 500}, {"id": 13, "level": "Lv 59++", "amount": "500.000", "price": 4500, "fee": 500}, {"id": 14, "level": "Lv 59++", "amount": "1.000.000", "price": 9000, "fee": 500}];
+let products=[{"id": 1, "category": "Gula", "name": "Gulcok", "pack": "50 pcs", "price": 500}, {"id": 2, "category": "Gula", "name": "Gulcok", "pack": "100 pcs", "price": 900}, {"id": 3, "category": "Gula", "name": "Gulput", "pack": "50 pcs", "price": 600}, {"id": 4, "category": "Gula", "name": "Gulput", "pack": "100 pcs", "price": 1000}, {"id": 5, "category": "Gula", "name": "Sirup", "pack": "50 pcs", "price": 800}, {"id": 6, "category": "Gula", "name": "Sirup", "pack": "100 pcs", "price": 1300}, {"id": 7, "category": "Badas Susu", "name": "Krim & Mentega", "pack": "100 pcs", "price": 1000}, {"id": 8, "category": "Badas Susu", "name": "Keju Sapi", "pack": "100 pcs", "price": 1500}, {"id": 9, "category": "Badas Susu", "name": "Mix", "pack": "100 pcs", "price": 1500}, {"id": 10, "category": "Badas Susu", "name": "Keju Kambing", "pack": "100 pcs", "price": 2000}, {"id": 11, "category": "Badas Kolam", "name": "Ikan", "pack": "100 pcs", "price": 1000}, {"id": 12, "category": "Badas Kolam", "name": "Kerang", "pack": "100 pcs", "price": 1500}, {"id": 13, "category": "Badas Kolam", "name": "Bulbek/Lobster", "pack": "100 pcs", "price": 2100}, {"id": 14, "category": "Badas Madu", "name": "Madu", "pack": "50 pcs", "price": 1100}, {"id": 15, "category": "Badas Madu", "name": "Madu", "pack": "100 pcs", "price": 2000}, {"id": 16, "category": "Badas Madu", "name": "Lilin Lebah", "pack": "50 pcs", "price": 1800}, {"id": 17, "category": "Badas Madu", "name": "Lilin Lebah", "pack": "100 pcs", "price": 2500}, {"id": 18, "category": "Badas Saus", "name": "Saus Kacang", "pack": "Harga katalog", "price": 2500}, {"id": 19, "category": "Badas Saus", "name": "Minyak Zaitun", "pack": "Harga katalog", "price": 2500}, {"id": 20, "category": "Badas Saus", "name": "Humus", "pack": "Harga katalog", "price": 3000}, {"id": 21, "category": "Badas Saus", "name": "Mayo", "pack": "Harga katalog", "price": 3000}, {"id": 22, "category": "Badas Saus", "name": "Saus Tomat", "pack": "Harga katalog", "price": 3000}, {"id": 23, "category": "Badas Saus", "name": "Saus Markisa", "pack": "Harga katalog", "price": 3000}, {"id": 24, "category": "Badas Saus", "name": "Kecap Asin", "pack": "Harga katalog", "price": 3000}, {"id": 25, "category": "Badas Saus", "name": "Sadih", "pack": "Harga katalog", "price": 3500}, {"id": 26, "category": "Badas Saus", "name": "Dadih", "pack": "Harga katalog", "price": 3000}, {"id": 27, "category": "Altam & Albeg", "name": "Kapak / Gergaji / TNT / Dinamit", "pack": "50 pcs", "price": 600}, {"id": 28, "category": "Altam & Albeg", "name": "Kapak / Gergaji / TNT / Dinamit", "pack": "100 pcs", "price": 1000}, {"id": 29, "category": "Altam & Albeg", "name": "Beliung", "pack": "50 pcs", "price": 800}, {"id": 30, "category": "Altam & Albeg", "name": "Beliung", "pack": "100 pcs", "price": 1500}, {"id": 31, "category": "Buah dan Sayur", "name": "Buah", "pack": "100 pcs", "price": 700}, {"id": 32, "category": "Buah dan Sayur", "name": "Buah", "pack": "500+50 pcs", "price": 3000}, {"id": 33, "category": "Buah dan Sayur", "name": "Sayur", "pack": "100 pcs", "price": 100}, {"id": 34, "category": "Buah dan Sayur", "name": "Sayur", "pack": "1000+100 pcs", "price": 1000}, {"id": 35, "category": "Badas Extra", "name": "Roti Gandum", "pack": "100 pcs", "price": 1000}, {"id": 36, "category": "Badas Extra", "name": "Kukis", "pack": "100 pcs", "price": 1500}, {"id": 37, "category": "Badas Extra", "name": "Pasta Segar", "pack": "100 pcs", "price": 1500}, {"id": 38, "category": "Badas Extra", "name": "Mie Beras", "pack": "100 pcs", "price": 1500}, {"id": 39, "category": "Badas Extra", "name": "Roti Jagung", "pack": "100 pcs", "price": 1500}, {"id": 40, "category": "Badas Extra", "name": "Kain Katun", "pack": "100 pcs", "price": 1500}, {"id": 41, "category": "Badas Extra", "name": "All Selai", "pack": "100 pcs", "price": 3000}, {"id": 42, "category": "Badas Extra", "name": "Yoghurt Plain", "pack": "100 pcs", "price": 3000}, {"id": 43, "category": "Badas Extra", "name": "Cupcake Polos", "pack": "100 pcs", "price": 3000}, {"id": 44, "category": "Badas Extra", "name": "Wafel Polos", "pack": "100 pcs", "price": 3000}, {"id": 45, "category": "Badas Extra", "name": "Donat Polos", "pack": "100 pcs", "price": 2000}, {"id": 46, "category": "Paket Material", "name": "BEM", "pack": "1 set (89 pcs)", "price": 1500}, {"id": 47, "category": "Paket Material", "name": "SEM", "pack": "1 set (89 pcs)", "price": 1200}, {"id": 48, "category": "Paket Material", "name": "LEM", "pack": "1 set (89 pcs)", "price": 2500}, {"id": 49, "category": "Paket Material", "name": "BEM / SEM / LEM", "pack": "1 pcs", "price": 50}];
+let coins=[{"id": 1, "level": "Lv 11–20", "amount": "100.000", "price": 2300, "fee": 2000}, {"id": 2, "level": "Lv 11–20", "amount": "200.000", "price": 4200, "fee": 2000}, {"id": 3, "level": "Lv 11–20", "amount": "500.000", "price": 10000, "fee": 2000}, {"id": 4, "level": "Lv 11–20", "amount": "1.000.000", "price": 19000, "fee": 2000}, {"id": 5, "level": "Lv 21–39", "amount": "100.000", "price": 1800, "fee": 1500}, {"id": 6, "level": "Lv 21–39", "amount": "200.000", "price": 3300, "fee": 1500}, {"id": 7, "level": "Lv 21–39", "amount": "500.000", "price": 7500, "fee": 1500}, {"id": 8, "level": "Lv 21–39", "amount": "1.000.000", "price": 14500, "fee": 1500}, {"id": 9, "level": "Lv 40–58", "amount": "200.000", "price": 2600, "fee": 1000}, {"id": 10, "level": "Lv 40–58", "amount": "500.000", "price": 6500, "fee": 1000}, {"id": 11, "level": "Lv 40–58", "amount": "1.000.000", "price": 12000, "fee": 1000}, {"id": 12, "level": "Lv 59++", "amount": "200.000", "price": 1800, "fee": 500}, {"id": 13, "level": "Lv 59++", "amount": "500.000", "price": 4500, "fee": 500}, {"id": 14, "level": "Lv 59++", "amount": "1.000.000", "price": 9000, "fee": 500}];
 const qty={};let tab="Semua";let editingId=null;
-try{const saved=localStorage.getItem("ndoroAyuProducts");if(saved)products=JSON.parse(saved)}catch(e){}
-try{const savedCoins=localStorage.getItem("ndoroAyuCoins");if(savedCoins)coins=JSON.parse(savedCoins)}catch(e){}
 const categories=["Gula","Badas Susu","Badas Kolam","Badas Madu","Badas Saus","Altam & Albeg","Buah dan Sayur","Badas Extra","Paket Material"];
 const money=n=>"Rp"+Math.round(n).toLocaleString("id-ID");
 const icons={"Gula":"🍯","Badas Susu":"🧀","Badas Kolam":"🐟","Badas Madu":"🍯","Badas Saus":"🥫","Altam & Albeg":"🪓","Buah dan Sayur":"🍎","Badas Extra":"🍩","Paket Material":"🧰"};
@@ -101,34 +119,61 @@ document.getElementById("reset").onclick=()=>{Object.keys(qty).forEach(k=>delete
 document.getElementById("copy").onclick=async()=>{let t=message();if(!t)return alert("Pilih produk terlebih dahulu.");try{await navigator.clipboard.writeText(t);alert("Rincian pesanan berhasil disalin.")}catch(e){alert(t)}};
 document.getElementById("wa").onclick=()=>{let t=message();if(!t)return alert("Pilih produk terlebih dahulu.");window.open("https://wa.me/"+WA+"?text="+encodeURIComponent(t),"_blank")};
 
-function saveCatalog(){localStorage.setItem("ndoroAyuProducts",JSON.stringify(products));localStorage.setItem("ndoroAyuCoins",JSON.stringify(coins))}
-function showAdmin(){document.getElementById("adminPanel").classList.add("show");renderAdmin();document.getElementById("adminPanel").scrollIntoView({behavior:"smooth"})}
+let adminUser=null;let editingCoinId=null;
+function setStatus(t){document.getElementById('adminStatus').textContent=t;}
+function dbReady(){return SUPABASE_PUBLISHABLE_KEY !== 'TEMPEL_PUBLISHABLE_KEY_DI_SINI';}
+function showAdmin(){document.getElementById('adminPanel').classList.add('show');document.getElementById('adminPanel').scrollIntoView({behavior:'smooth'});refreshAdminUI();}
+function refreshAdminUI(){const login=document.getElementById('adminLogin');const controls=[...document.querySelectorAll('#adminPanel .admin-head,#adminPanel #adminForm,#adminPanel #adminList,#adminPanel #coinForm,#adminPanel #coinAdminList')];login.style.display=adminUser?'none':'block';controls.forEach(x=>x.style.display=adminUser?'':'none');if(adminUser){renderAdmin();setStatus('Login sebagai '+adminUser.email+'. Perubahan disimpan ke Supabase.');}else setStatus('Login diperlukan untuk mengelola katalog.');}
+async function loadCatalog(){
+ if(!dbReady()){setStatus('Publishable Key belum dipasang. Katalog sementara memakai data bawaan.');render();return;}
+ const {data,error}=await sb.from('ndoro_products').select('*').eq('is_available',true).order('id');
+ if(error){setStatus('Gagal membaca database: '+error.message);render();return;}
+ if(data && data.length){products=data.filter(r=>r.category!=='Coin').map(r=>({id:Number(r.id),name:r.name,category:r.category,pack:r.pack||'',price:Number(r.price||0),icon:r.icon||''}));coins=data.filter(r=>r.category==='Coin').map(r=>({id:Number(r.id),level:r.coin_level||'Coin',amount:r.coin_amount||r.pack||'',price:Number(r.price||0),fee:Number(r.coin_fee||0)}));}
+ setStatus('Terhubung ke Supabase. Data katalog dimuat dari database.');render();
+}
+async function loginAdmin(){
+ if(!dbReady()){document.getElementById('loginMessage').textContent='Publishable Key belum dipasang pada file website.';return;}
+ const email=document.getElementById('loginEmail').value.trim(),password=document.getElementById('loginPassword').value;
+ const btn=document.getElementById('loginButton');btn.disabled=true;
+ const {data,error}=await sb.auth.signInWithPassword({email,password});btn.disabled=false;
+ if(error){document.getElementById('loginMessage').textContent='Login gagal: '+error.message;return;}
+ adminUser=data.user;document.getElementById('loginPassword').value='';refreshAdminUI();
+}
 function renderAdmin(){
- const list=document.getElementById("adminList");
- list.innerHTML=products.map(p=>`<div class="admin-row"><div><b>${p.name}</b><small>${p.category} • ${p.pack} • ${money(p.price)}</small></div><div><button onclick="editProduct(${p.id})">Edit</button><button class="delete" onclick="deleteProduct(${p.id})">Hapus</button></div></div>`).join("");
- const sel=document.getElementById("fCategory");sel.innerHTML=categories.map(c=>`<option>${c}</option>`).join("");
+ const coinList=document.getElementById('coinAdminList');
+ coinList.innerHTML=coins.map(c=>`<div class="admin-row"><div><b>${c.level} • ${c.amount}</b><small>Harga ${money(c.price)} • Fee ${money(c.fee)}</small></div><div><button onclick="editCoin(${c.id})">Edit</button><button class="delete" onclick="deleteCoin(${c.id})">Hapus</button></div></div>`).join('');
+ const list=document.getElementById('adminList');
+ list.innerHTML=products.map(p=>`<div class="admin-row"><div><b>${p.name}</b><small>${p.category} • ${p.pack} • ${money(p.price)}</small></div><div><button onclick="editProduct(${p.id})">Edit</button><button class="delete" onclick="deleteProduct(${p.id})">Hapus</button></div></div>`).join('');
+ const sel=document.getElementById('fCategory');sel.innerHTML=categories.map(c=>`<option>${c}</option>`).join('');
 }
-function openForm(p=null){
- editingId=p?p.id:null;
- document.getElementById("fName").value=p?p.name:"";
- document.getElementById("fCategory").value=p?p.category:"Gula";
- document.getElementById("fPack").value=p?p.pack:"100 pcs";
- document.getElementById("fPrice").value=p?p.price:"";
- document.getElementById("fIcon").value=p?(p.icon||"📦"):"📦";
- document.getElementById("adminForm").classList.add("show");
-}
-function editProduct(id){const p=products.find(x=>x.id===id);if(p)openForm(p)}
-function deleteProduct(id){const p=products.find(x=>x.id===id);if(!p)return;if(!confirm("Hapus produk "+p.name+"?"))return;products=products.filter(x=>x.id!==id);saveCatalog();renderAdmin();render()}
-document.getElementById("adminToggle").onclick=showAdmin;
-document.getElementById("closeAdmin").onclick=()=>document.getElementById("adminPanel").classList.remove("show");
-document.getElementById("addProduct").onclick=()=>openForm();
-document.getElementById("cancelForm").onclick=()=>document.getElementById("adminForm").classList.remove("show");
-document.getElementById("saveProduct").onclick=()=>{
- const name=document.getElementById("fName").value.trim(),category=document.getElementById("fCategory").value,pack=document.getElementById("fPack").value.trim(),price=Number(document.getElementById("fPrice").value),icon=document.getElementById("fIcon").value.trim()||"📦";
- if(!name||!pack||!Number.isFinite(price)||price<0){alert("Lengkapi nama, ukuran paket, dan harga dengan benar.");return}
- if(editingId!==null){products=products.map(p=>p.id===editingId?{...p,name,category,pack,price,icon}:p)}
- else{products.push({id:Math.max(0,...products.map(p=>p.id))+1,name,category,pack,price,icon})}
- saveCatalog();document.getElementById("adminForm").classList.remove("show");renderAdmin();render();
+function openForm(p=null){editingId=p?p.id:null;document.getElementById('fName').value=p?p.name:'';document.getElementById('fCategory').value=p?p.category:'Gula';document.getElementById('fPack').value=p?p.pack:'100 pcs';document.getElementById('fPrice').value=p?p.price:'';document.getElementById('fIcon').value=p?(p.icon||'📦'):'📦';document.getElementById('adminForm').classList.add('show');}
+function editProduct(id){const p=products.find(x=>x.id===id);if(p)openForm(p);}
+async function deleteProduct(id){const p=products.find(x=>x.id===id);if(!p||!confirm('Hapus produk '+p.name+'?'))return;const {error}=await sb.from('ndoro_products').delete().eq('id',id);if(error){alert('Gagal menghapus: '+error.message);return;}products=products.filter(x=>x.id!==id);renderAdmin();render();}
+function openCoinForm(c=null){editingCoinId=c?c.id:null;document.getElementById('cLevel').value=c?c.level:'Lv 11–20';document.getElementById('cAmount').value=c?c.amount:'';document.getElementById('cPrice').value=c?c.price:'';document.getElementById('cFee').value=c?c.fee:'';document.getElementById('coinForm').classList.add('show');}
+function editCoin(id){const c=coins.find(x=>x.id===id);if(c)openCoinForm(c);}
+async function deleteCoin(id){const c=coins.find(x=>x.id===id);if(!c||!confirm('Hapus paket Coin '+c.level+' • '+c.amount+'?'))return;const {error}=await sb.from('ndoro_products').delete().eq('id',id);if(error){alert('Gagal menghapus paket Coin: '+error.message);return;}coins=coins.filter(x=>x.id!==id);renderAdmin();render();}
+document.getElementById('addCoin').onclick=()=>openCoinForm();
+document.getElementById('cancelCoin').onclick=()=>document.getElementById('coinForm').classList.remove('show');
+document.getElementById('saveCoin').onclick=async()=>{if(!adminUser){alert('Silakan login Admin.');return;}const level=document.getElementById('cLevel').value,amount=document.getElementById('cAmount').value.trim(),price=Number(document.getElementById('cPrice').value),fee=Number(document.getElementById('cFee').value);if(!amount||!Number.isFinite(price)||price<0||!Number.isFinite(fee)||fee<0){alert('Lengkapi jumlah Coin, harga, dan fee dengan benar.');return;}const row={name:'Paket Coin',category:'Coin',pack:amount,price,icon:'🪙',coin_level:level,coin_amount:amount,coin_fee:fee,is_available:true};let result;if(editingCoinId!==null)result=await sb.from('ndoro_products').update(row).eq('id',editingCoinId).select().single();else result=await sb.from('ndoro_products').insert(row).select().single();if(result.error){alert('Gagal menyimpan paket Coin: '+result.error.message);return;}const r=result.data,c={id:Number(r.id),level:r.coin_level,amount:r.coin_amount||r.pack,price:Number(r.price),fee:Number(r.coin_fee||0)};if(editingCoinId!==null)coins=coins.map(x=>x.id===editingCoinId?c:x);else coins.push(c);editingCoinId=null;document.getElementById('coinForm').classList.remove('show');renderAdmin();render();alert('Paket Coin berhasil disimpan ke Supabase.');};
+document.getElementById('adminToggle').onclick=showAdmin;
+document.getElementById('closeAdmin').onclick=async()=>{if(adminUser){await sb.auth.signOut();adminUser=null;}document.getElementById('adminPanel').classList.remove('show');refreshAdminUI();};
+document.getElementById('loginButton').onclick=loginAdmin;
+document.getElementById('addProduct').onclick=()=>openForm();
+document.getElementById('cancelForm').onclick=()=>document.getElementById('adminForm').classList.remove('show');
+document.getElementById('saveProduct').onclick=async()=>{
+ if(!adminUser){alert('Silakan login Admin terlebih dahulu.');return;}
+ const name=document.getElementById('fName').value.trim(),category=document.getElementById('fCategory').value,pack=document.getElementById('fPack').value.trim(),price=Number(document.getElementById('fPrice').value),icon=document.getElementById('fIcon').value.trim()||'📦';
+ if(!name||!pack||!Number.isFinite(price)||price<0){alert('Lengkapi nama, ukuran paket, dan harga dengan benar.');return;}
+ const row={name,category,pack,price,icon,is_available:true};
+ let result;
+ if(editingId!==null) result=await sb.from('ndoro_products').update(row).eq('id',editingId).select().single();
+ else result=await sb.from('ndoro_products').insert(row).select().single();
+ if(result.error){alert('Gagal menyimpan ke Supabase: '+result.error.message);return;}
+ const r=result.data,product={id:Number(r.id),name:r.name,category:r.category,pack:r.pack,price:Number(r.price),icon:r.icon||''};
+ if(editingId!==null)products=products.map(p=>p.id===editingId?product:p);else products.push(product);
+ document.getElementById('adminForm').classList.remove('show');renderAdmin();render();
 };
+sb.auth.onAuthStateChange((_event,session)=>{adminUser=session?.user||null;if(document.getElementById('adminPanel').classList.contains('show'))refreshAdminUI();});
+loadCatalog();
 render();
 </script></body></html>
