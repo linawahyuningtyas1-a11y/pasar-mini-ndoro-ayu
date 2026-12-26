@@ -141,16 +141,29 @@ async function loginAdmin(){
 }
 function renderAdmin(){
  const coinList=document.getElementById('coinAdminList');
- coinList.innerHTML=coins.map(c=>`<div class="admin-row"><div><b>${c.level} • ${c.amount}</b><small>Harga ${money(c.price)} • Fee ${money(c.fee)}</small></div><div><button onclick="editCoin(${c.id})">Edit</button><button class="delete" onclick="deleteCoin(${c.id})">Hapus</button></div></div>`).join('');
+ coinList.innerHTML=coins.map(c=>`<div class="admin-row"><div><b>${c.level} • ${c.amount}</b><small>Harga ${money(c.price)} • Fee ${money(c.fee)}</small></div><div><button type="button" data-action="edit-coin" data-id="${c.id}">Edit</button><button type="button" class="delete" data-action="delete-coin" data-id="${c.id}">Hapus</button></div></div>`).join('');
  const list=document.getElementById('adminList');
- list.innerHTML=products.map(p=>`<div class="admin-row"><div><b>${p.name}</b><small>${p.category} • ${p.pack} • ${money(p.price)}</small></div><div><button onclick="editProduct(${p.id})">Edit</button><button class="delete" onclick="deleteProduct(${p.id})">Hapus</button></div></div>`).join('');
+ list.innerHTML=products.map(p=>`<div class="admin-row"><div><b>${p.name}</b><small>${p.category} • ${p.pack} • ${money(p.price)}</small></div><div><button type="button" data-action="edit-product" data-id="${p.id}">Edit</button><button type="button" class="delete" data-action="delete-product" data-id="${p.id}">Hapus</button></div></div>`).join('');
  const sel=document.getElementById('fCategory');sel.innerHTML=categories.map(c=>`<option>${c}</option>`).join('');
 }
+// Delegasi klik dipakai agar tombol Admin tetap responsif di browser mobile.
+document.getElementById('adminPanel').addEventListener('click',async(event)=>{
+ const button=event.target.closest('button[data-action]');
+ if(!button)return;
+ event.preventDefault();
+ const id=Number(button.dataset.id);
+ switch(button.dataset.action){
+  case 'edit-product': editProduct(id); break;
+  case 'delete-product': await deleteProduct(id); break;
+  case 'edit-coin': editCoin(id); break;
+  case 'delete-coin': await deleteCoin(id); break;
+ }
+});
 function openForm(p=null){editingId=p?p.id:null;document.getElementById('fName').value=p?p.name:'';document.getElementById('fCategory').value=p?p.category:'Gula';document.getElementById('fPack').value=p?p.pack:'100 pcs';document.getElementById('fPrice').value=p?p.price:'';document.getElementById('fIcon').value=p?(p.icon||'📦'):'📦';document.getElementById('adminForm').classList.add('show');}
-function editProduct(id){const p=products.find(x=>x.id===id);if(p)openForm(p);}
+function editProduct(id){const p=products.find(x=>Number(x.id)===Number(id));if(!p){alert('Produk tidak ditemukan. Muat ulang katalog lalu coba lagi.');return;}openForm(p);document.getElementById('adminForm').scrollIntoView({behavior:'smooth',block:'center'});}
 async function deleteProduct(id){const p=products.find(x=>x.id===id);if(!p||!confirm('Hapus produk '+p.name+'?'))return;const {error}=await sb.from('ndoro_products').delete().eq('id',id);if(error){alert('Gagal menghapus: '+error.message);return;}products=products.filter(x=>x.id!==id);renderAdmin();render();}
 function openCoinForm(c=null){editingCoinId=c?c.id:null;document.getElementById('cLevel').value=c?c.level:'Lv 11–20';document.getElementById('cAmount').value=c?c.amount:'';document.getElementById('cPrice').value=c?c.price:'';document.getElementById('cFee').value=c?c.fee:'';document.getElementById('coinForm').classList.add('show');}
-function editCoin(id){const c=coins.find(x=>x.id===id);if(c)openCoinForm(c);}
+function editCoin(id){const c=coins.find(x=>Number(x.id)===Number(id));if(!c){alert('Paket Coin tidak ditemukan. Muat ulang katalog lalu coba lagi.');return;}openCoinForm(c);document.getElementById('coinForm').scrollIntoView({behavior:'smooth',block:'center'});}
 async function deleteCoin(id){const c=coins.find(x=>x.id===id);if(!c||!confirm('Hapus paket Coin '+c.level+' • '+c.amount+'?'))return;const {error}=await sb.from('ndoro_products').delete().eq('id',id);if(error){alert('Gagal menghapus paket Coin: '+error.message);return;}coins=coins.filter(x=>x.id!==id);renderAdmin();render();}
 document.getElementById('addCoin').onclick=()=>openCoinForm();
 document.getElementById('cancelCoin').onclick=()=>document.getElementById('coinForm').classList.remove('show');
@@ -171,7 +184,7 @@ document.getElementById('saveProduct').onclick=async()=>{
  if(result.error){alert('Gagal menyimpan ke Supabase: '+result.error.message);return;}
  const r=result.data,product={id:Number(r.id),name:r.name,category:r.category,pack:r.pack,price:Number(r.price),icon:r.icon||''};
  if(editingId!==null)products=products.map(p=>p.id===editingId?product:p);else products.push(product);
- document.getElementById('adminForm').classList.remove('show');renderAdmin();render();
+ document.getElementById('adminForm').classList.remove('show');editingId=null;renderAdmin();render();
 };
 sb.auth.onAuthStateChange((_event,session)=>{adminUser=session?.user||null;if(document.getElementById('adminPanel').classList.contains('show'))refreshAdminUI();});
 loadCatalog();
