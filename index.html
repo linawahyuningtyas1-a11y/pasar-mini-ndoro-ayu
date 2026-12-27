@@ -131,12 +131,12 @@ function toggleCoinFee(level,checked){coinFeeSelected[level]=checked;render()}
 function setQty(id,v){qty[id]=Math.max(0,Math.floor(Number(v)||0));render()}
 function change(id,d){qty[id]=Math.max(0,(qty[id]||0)+d);render()}
 function selected(){let a=[];products.forEach(p=>{let id="p"+p.id;if(qty[id])a.push({id,name:p.name+" ("+p.pack+")",qty:qty[id],price:p.price})});coins.forEach(c=>{let id="c"+c.id;if(qty[id])a.push({id,name:"Coin "+c.level+" • "+c.amount,qty:qty[id],price:c.price,fee:c.fee})});return a}
-function selectedCoinFees(){return Object.keys(coinFeeSelected).filter(level=>coinFeeSelected[level]&&coins.some(c=>c.level===level&&(qty["c"+c.id]||0)>0)).map(level=>({level,fee:(coins.find(c=>c.level===level)||{}).fee||0}));}
-function update(){let a=selected(),n=a.reduce((s,x)=>s+x.qty,0),sum=a.reduce((s,x)=>s+x.qty*x.price,0)+selectedCoinFees().reduce((s,x)=>s+x.fee,0);document.getElementById("count").textContent=n+" paket/pilihan dipilih";document.getElementById("total").textContent=money(sum)}
+function selectedCoinFees(){return coins.filter(c=>coinFeeSelected[c.level]&&(qty["c"+c.id]||0)>0).map(c=>({level:c.level,amount:c.amount,qty:qty["c"+c.id],fee:Number(c.fee||0),total:Number(c.fee||0)*qty["c"+c.id]}));}
+function update(){let a=selected(),n=a.reduce((s,x)=>s+x.qty,0),sum=a.reduce((s,x)=>s+x.qty*x.price,0)+selectedCoinFees().reduce((s,x)=>s+x.total,0);document.getElementById("count").textContent=n+" paket/pilihan dipilih";document.getElementById("total").textContent=money(sum)}
 function message(){
  let a=selected();if(!a.length)return "";let fees=selectedCoinFees();
- let sum=a.reduce((s,x)=>s+x.qty*x.price,0)+fees.reduce((s,x)=>s+x.fee,0);
- return "Halo Kak, saya ingin memesan:\\n"+a.map(x=>`• ${x.name} — ${x.qty}x ${money(x.price)} = ${money(x.qty*x.price)}`).join("\\n")+(fees.length?"\\n\\nFee pengisian (opsional):\\n"+fees.map(x=>`• ${x.level}: ${money(x.fee)}`).join("\\n"):"\\n\\nFee pengisian: Tidak ditambahkan")+"\\n\\nTotal: "+money(sum)+"\\n\\nMohon konfirmasi ketersediaan dan detail pesanan. Terima kasih.";
+ let sum=a.reduce((s,x)=>s+x.qty*x.price,0)+fees.reduce((s,x)=>s+x.total,0);
+ return "Halo Kak, saya ingin memesan:\\n"+a.map(x=>`• ${x.name} — ${x.qty}x ${money(x.price)} = ${money(x.qty*x.price)}`).join("\\n")+(fees.length?"\\n\\nFee pengisian (opsional):\\n"+fees.map(x=>`• ${x.level} ${x.amount} — ${x.qty} paket × ${money(x.fee)} = ${money(x.total)}`).join("\\n"):"\\n\\nFee pengisian: Tidak ditambahkan")+"\\n\\nTotal: "+money(sum)+"\\n\\nMohon konfirmasi ketersediaan dan detail pesanan. Terima kasih.";
 }
 document.getElementById("search").addEventListener("input",render);
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#tabs button").forEach(x=>x.classList.remove("active"));b.classList.add("active");tab=b.dataset.tab;render()});
