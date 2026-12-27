@@ -105,6 +105,10 @@ const money=n=>"Rp"+Math.round(n).toLocaleString("id-ID");
 const icons={"Gula":"🍯","Badas Susu":"🧀","Badas Kolam":"🐟","Badas Madu":"🍯","Badas Saus":"🥫","Altam & Albeg":"🪓","Buah dan Sayur":"🍎","Badas Extra":"🍩","Paket Material":"🧰"};
 function productArtIndex(p){
  const n=(p.name||"").toLowerCase();
+ // Kategori Badas Extra memakai ikon material, bukan ikon buah.
+ if(p.category==="Badas Extra")return 16;
+ if(p.category==="Altam & Albeg")return 12;
+ if(p.category==="Paket Material")return 16;
  if(n.includes("gulcok"))return 0;if(n.includes("gulput"))return 1;if(n.includes("sirup"))return 2;
  if(n.includes("keju")||p.category==="Badas Susu")return 3;
  if(n.includes("ikan"))return 4;if(n.includes("lobster")||n.includes("bulbek"))return 5;if(n.includes("kerang"))return 6;
@@ -112,8 +116,6 @@ function productArtIndex(p){
  if(n.includes("saus"))return 9;if(n==="buah")return 10;if(n==="sayur")return 11;
  if(n.includes("beliung")||n.includes("kapak"))return 12;if(n.includes("gergaji"))return 13;if(n.includes("dinamit"))return 14;if(n.includes("tnt"))return 15;
  if(n.includes("bem"))return 16;if(n.includes("sem"))return 17;if(n.includes("lem"))return 18;if(p.category==="Coin")return 19;
- if(p.category==="Badas Extra")return 17;
- if(p.category==="Altam & Albeg")return 12;if(p.category==="Paket Material")return 16;
  return 17;
 }
 function card(p){let id="p"+p.id;let art=productArtIndex(p),col=art%4,row=Math.floor(art/4),x=Math.round(col/3*100),y=Math.round(row/4*100);return `<article class="card"><div class="icon" role="img" aria-label="Ilustrasi ${p.name}" style="background-position:${x}% ${y}%"></div><h3>${p.name}</h3><div class="pack">${p.pack}</div><div class="price">${money(p.price)}</div><div class="counter"><button class="minus" onclick="change('${id}',-1)">−</button><input type="number" min="0" value="${qty[id]||0}" aria-label="Jumlah ${p.name}" onchange="setQty('${id}',this.value)"><button onclick="change('${id}',1)">+</button></div></article>`}
@@ -145,7 +147,10 @@ function showAdmin(){document.getElementById('adminPanel').classList.add('show')
 function refreshAdminUI(){const login=document.getElementById('adminLogin');const controls=[...document.querySelectorAll('#adminPanel .admin-head,#adminPanel #adminForm,#adminPanel #adminList,#adminPanel #coinForm,#adminPanel #coinAdminList,#adminPanel #reviewAdminList')];login.style.display=adminUser?'none':'block';controls.forEach(x=>x.style.display=adminUser?'':'none');if(adminUser){renderAdmin();loadPendingReviews();setStatus('Login sebagai '+adminUser.email+'. Perubahan disimpan ke Supabase.');}else setStatus('Login diperlukan untuk mengelola katalog.');}
 function packQuantity(pack){
  const s=String(pack||'').toLowerCase();
- const nums=s.match(/[0-9]+/g)||[];
+ // Jika format "1 set (89 pcs)", hitung jumlah pcs di dalam kurung.
+ const inside=s.match(/\(([^)]*)\)/);
+ const target=inside?inside[1]:s;
+ const nums=target.match(/[0-9]+/g)||[];
  if(!nums.length)return Number.MAX_SAFE_INTEGER;
  return nums.reduce((sum,n)=>sum+Number(n),0);
 }
