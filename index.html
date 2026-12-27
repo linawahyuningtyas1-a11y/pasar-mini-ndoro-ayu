@@ -145,7 +145,7 @@ function message(buyer={}) {
  if(fees.length)lines.push("","Fee pengisian (opsional):",...fees.map(x=>`• ${x.level} ${x.amount} — ${x.qty} paket × ${money(x.fee)} = ${money(x.total)}`));
  else lines.push("","Fee pengisian: Tidak ditambahkan");
  lines.push("","Informasi Farm Pembeli:",`Nama Farm: ${buyer.farm||"-"}`,`Level: ${buyer.level||"-"}`,`Tag Hay Day: ${buyer.tag||"-"}`,"",`Total: ${money(sum)}`,"Mohon konfirmasi ketersediaan dan detail pesanan. Terima kasih.");
- return lines.join("\\n");
+ return lines.join("\n");
 }
 document.getElementById("search").addEventListener("input",render);
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#tabs button").forEach(x=>x.classList.remove("active"));b.classList.add("active");tab=b.dataset.tab;render()});
