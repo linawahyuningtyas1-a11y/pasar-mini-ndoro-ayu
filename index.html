@@ -127,7 +127,8 @@ function render(){let q=document.getElementById("search").value.toLowerCase();le
 if(list.length){out+=`<div class="sectionhead"><h2>🧺 Daftar Produk</h2><small>${list.length} pilihan</small></div><div class="grid">${list.map(card).join("")}</div>`}
 if(coinVisible){out+=`<div class="sectionhead"><h2>🪙 Paket Coin Hay Day</h2><small>Harga berdasarkan level</small></div><div class="coinlevels">${["Lv 11–20","Lv 21–39","Lv 40–58","Lv 59++"].map(level=>coinBox(level,filteredCoins)).join("")}</div>`}
 if(!out)out='<div class="empty">Produk tidak ditemukan 🌷</div>';document.getElementById("catalog").innerHTML=out;update()}
-function toggleCoinFee(level,checked){coinFeeSelected[level]=checked;render()}\nfunction setQty(id,v){qty[id]=Math.max(0,Math.floor(Number(v)||0));render()}
+function toggleCoinFee(level,checked){coinFeeSelected[level]=checked;render()}
+function setQty(id,v){qty[id]=Math.max(0,Math.floor(Number(v)||0));render()}
 function change(id,d){qty[id]=Math.max(0,(qty[id]||0)+d);render()}
 function selected(){let a=[];products.forEach(p=>{let id="p"+p.id;if(qty[id])a.push({id,name:p.name+" ("+p.pack+")",qty:qty[id],price:p.price})});coins.forEach(c=>{let id="c"+c.id;if(qty[id])a.push({id,name:"Coin "+c.level+" • "+c.amount,qty:qty[id],price:c.price,fee:c.fee})});return a}
 function selectedCoinFees(){return Object.keys(coinFeeSelected).filter(level=>coinFeeSelected[level]&&coins.some(c=>c.level===level&&(qty["c"+c.id]||0)>0)).map(level=>({level,fee:(coins.find(c=>c.level===level)||{}).fee||0}));}\nfunction update(){let a=selected(),n=a.reduce((s,x)=>s+x.qty,0),sum=a.reduce((s,x)=>s+x.qty*x.price,0)+selectedCoinFees().reduce((s,x)=>s+x.fee,0);document.getElementById("count").textContent=n+" paket/pilihan dipilih";document.getElementById("total").textContent=money(sum)}
