@@ -112,8 +112,9 @@ function productArtIndex(p){
  if(n.includes("saus"))return 9;if(n==="buah")return 10;if(n==="sayur")return 11;
  if(n.includes("beliung")||n.includes("kapak"))return 12;if(n.includes("gergaji"))return 13;if(n.includes("dinamit"))return 14;if(n.includes("tnt"))return 15;
  if(n.includes("bem"))return 16;if(n.includes("sem"))return 17;if(n.includes("lem"))return 18;if(p.category==="Coin")return 19;
+ if(p.category==="Badas Extra")return 17;
  if(p.category==="Altam & Albeg")return 12;if(p.category==="Paket Material")return 16;
- return 10;
+ return 17;
 }
 function card(p){let id="p"+p.id;let art=productArtIndex(p),col=art%4,row=Math.floor(art/4),x=Math.round(col/3*100),y=Math.round(row/4*100);return `<article class="card"><div class="icon" role="img" aria-label="Ilustrasi ${p.name}" style="background-position:${x}% ${y}%"></div><h3>${p.name}</h3><div class="pack">${p.pack}</div><div class="price">${money(p.price)}</div><div class="counter"><button class="minus" onclick="change('${id}',-1)">−</button><input type="number" min="0" value="${qty[id]||0}" aria-label="Jumlah ${p.name}" onchange="setQty('${id}',this.value)"><button onclick="change('${id}',1)">+</button></div></article>`}
 function coinBox(level,filteredCoins){let rows=filteredCoins.filter(c=>c.level===level);if(!rows.length)return "";return `<div class="levelbox"><h3>🪙 ${level}</h3><div class="fee">Fee pengisian: ${money(rows[0].fee)}</div>${rows.map(c=>{let id="c"+c.id;return `<div class="coinrow"><div><b>${c.amount}</b><br><strong>${money(c.price)}</strong></div><div class="counter"><button class="minus" onclick="change('${id}',-1)">−</button><input type="number" min="0" value="${qty[id]||0}" onchange="setQty('${id}',this.value)"><button onclick="change('${id}',1)">+</button></div></div>`}).join("")}</div>`}
@@ -142,6 +143,13 @@ async function loadPendingReviews(){const r=await sb.from('customer_reviews').se
 function dbReady(){return SUPABASE_PUBLISHABLE_KEY !== 'TEMPEL_PUBLISHABLE_KEY_DI_SINI';}
 function showAdmin(){document.getElementById('adminPanel').classList.add('show');document.getElementById('adminPanel').scrollIntoView({behavior:'smooth'});refreshAdminUI();}
 function refreshAdminUI(){const login=document.getElementById('adminLogin');const controls=[...document.querySelectorAll('#adminPanel .admin-head,#adminPanel #adminForm,#adminPanel #adminList,#adminPanel #coinForm,#adminPanel #coinAdminList,#adminPanel #reviewAdminList')];login.style.display=adminUser?'none':'block';controls.forEach(x=>x.style.display=adminUser?'':'none');if(adminUser){renderAdmin();loadPendingReviews();setStatus('Login sebagai '+adminUser.email+'. Perubahan disimpan ke Supabase.');}else setStatus('Login diperlukan untuk mengelola katalog.');}
+function packQuantity(pack){
+ const s=String(pack||'').toLowerCase();
+ const m=s.match(/([0-9.+]+)\\s*pcs?/i);
+ if(m)return m[1].split('+').reduce((sum,n)=>sum+(Number(n.replace(/\\./g,''))||0),0);
+ const nums=s.match(/[0-9.]+/g)||[];
+ return nums.reduce((sum,n)=>sum+(Number(n.replace(/\\./g,''))||0),0)||Number.MAX_SAFE_INTEGER;
+}
 function uniqueCatalogRows(rows,keyFn){
  const seen=new Set();
  return rows.filter(item=>{const key=keyFn(item);if(seen.has(key))return false;seen.add(key);return true;});
@@ -151,7 +159,7 @@ async function loadCatalog(){
  const {data,error}=await sb.from('ndoro_products').select('*').eq('is_available',true).order('id');
  if(error){setStatus('Gagal membaca database: '+error.message);render();return;}
  if(data){
-  products=uniqueCatalogRows(data.filter(r=>r.category!=='Coin').map(r=>({id:Number(r.id),name:r.name,category:r.category,pack:r.pack||'',price:Number(r.price||0),icon:r.icon||''})),p=>[p.category,p.name.toLowerCase().replace(/[^a-z0-9]/g,''),p.pack.toLowerCase().replace(/[^a-z0-9]/g,'')].join('|')).sort((a,b)=>a.category.localeCompare(b.category,'id')||((Number((a.pack.match(/[\\d.]+/)||[''])[0].replace(/\\./g,''))||Number.MAX_SAFE_INTEGER)-(Number((b.pack.match(/[\\d.]+/)||[''])[0].replace(/\\./g,''))||Number.MAX_SAFE_INTEGER))||a.name.localeCompare(b.name,'id'));
+  products=uniqueCatalogRows(data.filter(r=>r.category!=='Coin'&&!(r.category==='Buah dan Sayur'&&/^500\\s*\\+\\s*100\\s*pcs$/i.test(String(r.pack||'')))).map(r=>({id:Number(r.id),name:r.name,category:r.category,pack:r.pack||'',price:Number(r.price||0),icon:r.icon||''})),p=>[p.category,p.name.toLowerCase().replace(/[^a-z0-9]/g,''),p.pack.toLowerCase().replace(/[^a-z0-9]/g,'')].join('|')).sort((a,b)=>a.category.localeCompare(b.category,'id')||packQuantity(a.pack)-packQuantity(b.pack)||a.name.localeCompare(b.name,'id'));
   const dbCoins=data.filter(r=>r.category==='Coin').map(r=>({id:Number(r.id),level:r.coin_level||'Coin',amount:r.coin_amount||r.pack||'',price:Number(r.price||0),fee:Number(r.coin_fee||0)}));
   const defaultCoins=coins;
   const mergedDefaults=defaultCoins.map(base=>{
