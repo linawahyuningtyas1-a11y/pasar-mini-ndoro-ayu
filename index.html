@@ -47,6 +47,19 @@ header{padding:25px 16px 18px;text-align:center;background:radial-gradient(ellip
 .admin-form .wide{grid-column:1/-1}
 .admin-warning{margin-top:12px;padding:10px;border-radius:12px;background:#fff0d0;color:#7d5a30;font-size:12px;line-height:1.5}
 @media(max-width:560px){.admin-toggle{position:static;margin-top:10px}.admin-form.show{grid-template-columns:1fr}.admin-form .wide{grid-column:auto}}
+
+.order-dashboard{margin-top:20px;padding-top:16px;border-top:2px dashed #d9c9b2}
+.order-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.order-stat{background:#f4f0e5;border:1px solid #e1d5c3;border-radius:13px;padding:11px}
+.order-stat small{display:block;color:#8b735e;font-weight:800}.order-stat strong{display:block;font-size:19px;margin-top:4px;color:#667b57}
+.order-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.order-toolbar select{border:1px solid #d8c8b8;border-radius:10px;padding:9px;background:#fffdf8;color:#68432f}
+.order-card{background:#fff4e9;border:1px solid #e6d6c5;border-radius:14px;padding:12px;margin:9px 0}
+.order-card-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.order-card small{display:block;color:#8b735e;margin-top:4px}
+.order-card ul{margin:8px 0;padding-left:20px;font-size:13px}
+.order-card select{margin-top:8px;border:1px solid #d8c8b8;border-radius:9px;padding:8px;background:#fffdf8;color:#68432f}
+@media(max-width:560px){.order-stats{grid-template-columns:1fr 1fr}.order-stat:last-child{grid-column:1/-1}}
 </style></head><body>
 <header><div class="brand"><div class="farm">🌸 🐔 🐮 🌾</div><h1>Pasar Mini Ndoro Ayu</h1><p>Hay Day Item Shop • Produksi Sendiri</p><button class="admin-toggle" id="adminToggle">⚙ Admin</button></div></header>
 
@@ -60,6 +73,7 @@ header{padding:25px 16px 18px;text-align:center;background:radial-gradient(ellip
  <div class="admin-head"><h2>⚙ Kelola Katalog</h2><div class="admin-actions">
   <button id="addProduct">＋ Tambah Produk</button><button class="secondary" id="closeAdmin">Keluar Admin</button>
  </div></div>
+ <section class="order-dashboard"><div class="admin-head"><h3>📦 Dashboard Pesanan</h3><button type="button" id="refreshOrders">↻ Muat Ulang</button></div><div class="order-stats"><div class="order-stat"><small>Pesanan masuk</small><strong id="statOrders">0</strong></div><div class="order-stat"><small>Menunggu konfirmasi</small><strong id="statPending">0</strong></div><div class="order-stat"><small>Total nilai pesanan</small><strong id="statRevenue">Rp0</strong></div></div><div class="order-toolbar"><label for="orderFilter">Tampilkan:</label><select id="orderFilter"><option value="all">Semua pesanan</option><option value="pending">Menunggu</option><option value="confirmed">Dikonfirmasi</option><option value="paid">Dibayar</option><option value="completed">Selesai</option><option value="cancelled">Dibatalkan</option></select></div><div id="ordersList" class="admin-list">Memuat pesanan…</div></section>
  <div class="admin-form" id="adminForm">
   <label>Nama produk<input id="fName" placeholder="Contoh: Gula Gulcok"></label>
   <label>Kategori<select id="fCategory"></select></label>
@@ -153,7 +167,7 @@ document.getElementById("reset").onclick=()=>{Object.keys(qty).forEach(k=>delete
 document.getElementById("copy").onclick=async()=>{let t=message();if(!t)return alert("Pilih produk terlebih dahulu.");try{await navigator.clipboard.writeText(t);alert("Rincian produk berhasil disalin. Data farm akan diminta saat lanjut ke WhatsApp.")}catch(e){alert(t)}};
 document.getElementById("wa").onclick=()=>{if(!selected().length)return alert("Pilih produk terlebih dahulu.");document.getElementById("checkoutModal").classList.add("show");document.getElementById("checkoutModal").setAttribute("aria-hidden","false");};
 document.getElementById("cancelCheckout").onclick=()=>{document.getElementById("checkoutModal").classList.remove("show");document.getElementById("checkoutModal").setAttribute("aria-hidden","true");};
-document.getElementById("sendCheckout").onclick=()=>{const farm=document.getElementById("buyerFarm").value.trim(),level=document.getElementById("buyerLevel").value.trim(),tag=document.getElementById("buyerTag").value.trim();if(!farm||!level||!tag){alert("Lengkapi nama farm, level, dan tag Hay Day terlebih dahulu.");return;}const t=message({farm,level,tag:tag.startsWith("#")?tag:"#"+tag});window.open("https://wa.me/"+WA+"?text="+encodeURIComponent(t),"_blank");document.getElementById("checkoutModal").classList.remove("show");document.getElementById("checkoutModal").setAttribute("aria-hidden","true");};
+document.getElementById("sendCheckout").onclick=async()=>{const farm=document.getElementById("buyerFarm").value.trim(),level=Number(document.getElementById("buyerLevel").value),rawTag=document.getElementById("buyerTag").value.trim(),tag=rawTag.startsWith("#")?rawTag:"#"+rawTag;if(!farm||!level||!rawTag){alert("Lengkapi nama farm, level, dan tag Hay Day terlebih dahulu.");return;}const a=selected();if(!a.length){alert("Pilih produk terlebih dahulu.");return;}const feeRows=selectedCoinFees(),total=a.reduce((s,x)=>s+x.qty*x.price,0)+feeRows.reduce((s,x)=>s+x.total,0),orderRef="NDA-"+Date.now().toString(36).toUpperCase();const orderItems=[...a.map(x=>({name:x.name,quantity:x.qty,unit_price:x.price,line_total:x.qty*x.price})),...feeRows.map(x=>({name:"Fee pengisian "+x.level+" "+x.amount,quantity:x.qty,unit_price:x.fee,line_total:x.total}))];const save=await sb.from("orders").insert({order_ref:orderRef,customer_name:farm,farm_name:farm,buyer_level:level,hayday_tag:tag,payment_method:"WhatsApp",items:orderItems,total_amount:total,status:"pending"});if(save.error){alert("Pesanan belum tercatat di sistem. Silakan coba lagi. Detail: "+save.error.message);return;}const t=message({farm,level,tag})+"\n\nNomor pesanan: "+orderRef;window.open("https://wa.me/"+WA+"?text="+encodeURIComponent(t),"_blank");document.getElementById("checkoutModal").classList.remove("show");document.getElementById("checkoutModal").setAttribute("aria-hidden","true");};
 
 let adminUser=null;let editingCoinId=null;let selectedRating=5;
 function setStatus(t){document.getElementById('adminStatus').textContent=t;}
@@ -164,7 +178,23 @@ async function sendReview(e){e.preventDefault();const customer_name=document.get
 async function loadPendingReviews(){const r=await sb.from('customer_reviews').select('*').eq('status','pending').order('created_at');const box=document.getElementById('reviewAdminList');if(!box)return;if(r.error){box.textContent='Tabel ulasan belum disiapkan.';return;}box.innerHTML=r.data.length?r.data.map(x=>'<div class="admin-row"><div><b>'+esc(x.customer_name)+' • '+'★'.repeat(x.rating)+'</b><small>'+esc(x.comment)+'</small></div><div><button data-review="approve" data-id="'+x.id+'">Setujui</button><button class="delete" data-review="delete" data-id="'+x.id+'">Hapus</button></div></div>').join(''):'<small>Tidak ada ulasan menunggu.</small>';}
 function dbReady(){return SUPABASE_PUBLISHABLE_KEY !== 'TEMPEL_PUBLISHABLE_KEY_DI_SINI';}
 function showAdmin(){document.getElementById('adminPanel').classList.add('show');document.getElementById('adminPanel').scrollIntoView({behavior:'smooth'});refreshAdminUI();}
-async function refreshAdminUI(){const login=document.getElementById('adminLogin');const controls=[...document.querySelectorAll('#adminPanel .admin-head,#adminPanel #adminForm,#adminPanel #adminList,#adminPanel #coinForm,#adminPanel #coinAdminList,#adminPanel #reviewAdminList')];login.style.display=adminUser?'none':'block';controls.forEach(x=>x.style.display=adminUser?'':'none');if(adminUser){setStatus('Memuat seluruh katalog dari database…');await loadCatalog();renderAdmin();await loadPendingReviews();setStatus('Login sebagai '+adminUser.email+'. Seluruh produk tersedia untuk diedit.');}else setStatus('Login diperlukan untuk mengelola katalog.');}
+function orderMoney(v){return money(Number(v||0));}
+async function loadAdminOrders(){
+ const box=document.getElementById("ordersList");if(!box||!adminUser)return;
+ box.textContent="Memuat pesanan…";
+ const {data,error}=await sb.from("orders").select("*").order("created_at",{ascending:false}).limit(100);
+ if(error){box.textContent="Gagal memuat pesanan: "+error.message;return;}
+ const rows=data||[],active=rows.filter(x=>x.status!=="cancelled"),pending=rows.filter(x=>x.status==="pending");
+ document.getElementById("statOrders").textContent=String(rows.length);
+ document.getElementById("statPending").textContent=String(pending.length);
+ document.getElementById("statRevenue").textContent=orderMoney(active.reduce((s,x)=>s+Number(x.total_amount||0),0));
+ const filter=document.getElementById("orderFilter").value,shown=filter==="all"?rows:rows.filter(x=>x.status===filter);
+ box.innerHTML=shown.length?shown.map(o=>{const items=Array.isArray(o.items)?o.items:[];const date=new Date(o.created_at).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"});return '<article class="order-card"><div class="order-card-head"><b>'+esc(o.order_ref)+'</b><b>'+orderMoney(o.total_amount)+'</b></div><small>'+esc(date)+' • '+esc(o.customer_name)+' • Farm: '+esc(o.farm_name)+'</small><small>Level '+esc(o.buyer_level||"-")+' • Tag '+esc(o.hayday_tag||"-")+'</small><ul>'+items.map(i=>'<li>'+esc(i.name)+' × '+esc(i.quantity)+' — '+orderMoney(i.line_total)+'</li>').join('')+'</ul><small>Pembayaran: '+esc(o.payment_method)+'</small><label style="display:block;font-size:12px;font-weight:800;margin-top:7px">Status pesanan<br><select data-order-status="'+o.id+'"><option value="pending" '+(o.status==="pending"?"selected":"")+'>Menunggu</option><option value="confirmed" '+(o.status==="confirmed"?"selected":"")+'>Dikonfirmasi</option><option value="paid" '+(o.status==="paid"?"selected":"")+'>Dibayar</option><option value="completed" '+(o.status==="completed"?"selected":"")+'>Selesai</option><option value="cancelled" '+(o.status==="cancelled"?"selected":"")+'>Dibatalkan</option></select></label></article>';}).join(""):'<small>Belum ada pesanan pada filter ini.</small>';
+}
+document.getElementById("refreshOrders").onclick=loadAdminOrders;
+document.getElementById("orderFilter").onchange=loadAdminOrders;
+document.getElementById("ordersList").addEventListener("change",async e=>{const s=e.target.closest("select[data-order-status]");if(!s)return;const {error}=await sb.from("orders").update({status:s.value}).eq("id",Number(s.dataset.orderStatus));if(error){alert("Status gagal diperbarui: "+error.message);await loadAdminOrders();return;}await loadAdminOrders();});
+async function refreshAdminUI(){const login=document.getElementById('adminLogin');const controls=[...document.querySelectorAll('#adminPanel .admin-head,#adminPanel #adminForm,#adminPanel #adminList,#adminPanel #coinForm,#adminPanel #coinAdminList,#adminPanel #reviewAdminList')];login.style.display=adminUser?'none':'block';controls.forEach(x=>x.style.display=adminUser?'':'none');if(adminUser){setStatus('Memuat seluruh katalog dari database…');await loadCatalog();renderAdmin();await loadPendingReviews();await loadAdminOrders();setStatus('Login sebagai '+adminUser.email+'. Katalog dan pesanan siap dikelola.');}else setStatus('Login diperlukan untuk mengelola katalog.');}
 function packQuantity(pack){
  const s=String(pack||'').toLowerCase();
  // Jika format "1 set (89 pcs)", hitung jumlah pcs di dalam kurung.
